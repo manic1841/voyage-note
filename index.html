@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voyage Note - 我們的專屬旅遊手冊</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header>
+            <h1>Voyage Note</h1>
+            <p>旅行計畫與專屬回憶</p>
+        </header>
+
+        <main id="app-content">
+            <!-- Loading view -->
+            <div id="loading-view" style="text-align: center; padding: 3rem; display: none;">
+                <p style="color: var(--text-secondary);">正在解密旅遊日誌...</p>
+            </div>
+
+            <!-- Login Portal View -->
+            <div id="login-view" class="login-container">
+                <div class="card login-card">
+                    <h2>輸入存取密碼</h2>
+                    <form id="login-form" onsubmit="event.preventDefault();">
+                        <div class="form-group">
+                            <label for="password">請輸入家族密碼以瀏覽手冊</label>
+                            <input type="password" id="password" class="input-field" placeholder="••••••••" required autocomplete="current-password">
+                        </div>
+                        <button type="submit" id="login-btn" class="btn">驗證並進入</button>
+                        <div id="login-error" class="error-msg">密碼錯誤，請重新輸入。</div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" style="display: none;">
+                <div class="nav-bar" style="margin-bottom: 3rem;">
+                    <div style="color: var(--text-secondary); font-size: 0.95rem;">
+                        歡迎瀏覽我們的家族旅遊計畫 ✨
+                    </div>
+                    <button onclick="logout()" class="logout-btn">登出</button>
+                </div>
+                <div id="trip-list" class="trip-grid">
+                    <!-- Dynamic cards will be rendered here -->
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>© 2026 Voyage Note. Securely Encrypted & Handcrafted.</p>
+        </footer>
+    </div>
+
+    <!-- Cryptography & Application Scripts -->
+    <script src="js/crypto.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

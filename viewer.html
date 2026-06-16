@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅遊手冊 - Voyage Note</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation bar -->
+        <div class="nav-bar">
+            <a href="index.html" class="back-link">
+                <span>←</span> 返回行程列表
+            </a>
+            <button onclick="logout()" class="logout-btn">登出</button>
+        </div>
+
+        <main id="viewer-content">
+            <!-- Loading view -->
+            <div id="loading-view" style="text-align: center; padding: 3rem;">
+                <p style="color: var(--text-secondary);">正在安全解密旅遊手冊...</p>
+            </div>
+
+            <!-- Error view -->
+            <div id="error-view" class="card" style="display: none; text-align: center;">
+                <h3 style="color: var(--error); margin-bottom: 1rem;">讀取失敗</h3>
+                <p id="error-message" style="color: var(--text-secondary); margin-bottom: 1.5rem;"></p>
+                <a href="index.html" class="btn" style="display: inline-block; width: auto;">返回首頁</a>
+            </div>
+
+            <!-- Trip Content View -->
+            <div id="trip-detail-view" style="display: none;">
+                <div class="viewer-header">
+                    <div id="trip-dates" class="viewer-dates"></div>
+                    <h2 id="trip-title" class="viewer-title"></h2>
+                </div>
+
+                <!-- Notes Section -->
+                <div id="trip-notes" class="notes-section"></div>
+
+                <!-- Accordion Itinerary Section -->
+                <div id="trip-itinerary" class="itinerary-list">
+                    <!-- Days will be dynamically generated here -->
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>© 2026 Voyage Note. Securely Encrypted & Handcrafted.</p>
+        </footer>
+    </div>
+
+    <!-- Cryptography & Application Scripts -->
+    <script src="js/crypto.js"></script>
+    <script src="js/viewer.js"></script>
+</body>
+</html>

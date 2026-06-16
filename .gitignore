@@ -1,0 +1,10 @@
+# Local raw travel data containing unencrypted private details
+trips/raw/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Node dependencies (if any are installed locally)
+node_modules/
+package-lock.json
