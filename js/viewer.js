@@ -1,7 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const password = sessionStorage.getItem('voyage_password');
     if (!password) {
-        // No session password, redirect back to portal
         window.location.href = 'index.html';
         return;
     }
@@ -15,6 +14,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadTripDetail(tripId, password);
+
+    // Close modal on ESC key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
 });
 
 async function loadTripDetail(tripId, password) {
@@ -68,7 +72,7 @@ function renderTrip(trip) {
     trip.itinerary.forEach((day, index) => {
         const dayDiv = document.createElement('div');
         dayDiv.className = 'itinerary-day';
-        
+
         // Open the first day by default
         if (index === 0) {
             dayDiv.classList.add('day-day-active');
@@ -78,10 +82,30 @@ function renderTrip(trip) {
         let timelineHtml = '<div class="timeline">';
         if (day.items && day.items.length > 0) {
             day.items.forEach(item => {
+                // Build the details button if a details object exists
+                let detailsBtnHtml = '';
+                if (item.details) {
+                    // Serialize details safely for inline onclick
+                    const safeId = `details-${Math.random().toString(36).slice(2)}`;
+                    // We'll store details on a global map and reference by id
+                    window._tripDetailsMap = window._tripDetailsMap || {};
+                    window._tripDetailsMap[safeId] = item.details;
+                    detailsBtnHtml = `
+                        <button class="details-btn" onclick="openModal('${safeId}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="8" x2="12" y2="12"/>
+                                <line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                            閱讀詳細介紹
+                        </button>`;
+                }
+
                 timelineHtml += `
                     <div class="timeline-item">
                         <div class="item-time">${item.time}</div>
                         <div class="item-activity">${item.activity}</div>
+                        ${detailsBtnHtml}
                     </div>
                 `;
             });
@@ -107,15 +131,110 @@ function renderTrip(trip) {
 function toggleDay(headerEl) {
     const dayDiv = headerEl.parentElement;
     const isActive = dayDiv.classList.contains('day-day-active');
-    
-    // Close other days if desired (accordion style), or just toggle current.
-    // We will just toggle the current one so users can keep multiple open if they want.
     if (isActive) {
         dayDiv.classList.remove('day-day-active');
     } else {
         dayDiv.classList.add('day-day-active');
     }
 }
+
+/* ====================================================
+   Attraction Details Modal
+   ==================================================== */
+
+function openModal(detailsId) {
+    const details = (window._tripDetailsMap || {})[detailsId];
+    if (!details) return;
+
+    const modal = document.getElementById('detail-modal');
+    const galleryContainer = document.getElementById('modal-gallery');
+    const titleEl = document.getElementById('modal-title');
+    const textEl = document.getElementById('modal-text');
+
+    // Populate title
+    titleEl.innerHTML = details.title || '';
+
+    // Populate text content
+    textEl.textContent = details.content || '';
+
+    // Build gallery
+    galleryContainer.innerHTML = '';
+    const images = details.images || [];
+    if (images.length > 0) {
+        let dotsHtml = '';
+        let slidesHtml = images.map((src, i) => {
+            dotsHtml += `<button class="gallery-dot${i === 0 ? ' active' : ''}" onclick="goToSlide(${i})" aria-label="圖片 ${i + 1}"></button>`;
+            return `<div class="gallery-slide"><img src="${src}" alt="景點圖片 ${i + 1}" loading="lazy"></div>`;
+        }).join('');
+
+        galleryContainer.innerHTML = `
+            <div class="gallery-track" id="gallery-track" onscroll="updateGalleryDots(this)">
+                ${slidesHtml}
+            </div>
+            ${images.length > 1 ? `<div class="gallery-dots" id="gallery-dots">${dotsHtml}</div>` : ''}
+        `;
+    }
+
+    // Show modal
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden'; // prevent background scroll
+}
+
+function closeModal() {
+    const modal = document.getElementById('detail-modal');
+    const card = modal.querySelector('.modal-card');
+
+    // Play exit animation before hiding
+    card.style.animation = 'none';
+    card.offsetHeight; // force reflow
+    const isMobile = window.innerWidth < 640;
+    card.style.animation = isMobile
+        ? 'slideDownCard 0.25s ease forwards'
+        : 'scaleOutCard 0.2s ease forwards';
+
+    // Inject transient exit keyframes once
+    if (!document.getElementById('modal-exit-keyframes')) {
+        const style = document.createElement('style');
+        style.id = 'modal-exit-keyframes';
+        style.textContent = `
+            @keyframes slideDownCard { from { transform: translateY(0); opacity: 1; } to { transform: translateY(100%); opacity: 0; } }
+            @keyframes scaleOutCard  { from { transform: scale(1);   opacity: 1; } to { transform: scale(0.92);  opacity: 0; } }
+        `;
+        document.head.appendChild(style);
+    }
+
+    setTimeout(() => {
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+        // Reset card animation for next open
+        card.style.animation = '';
+    }, 250);
+}
+
+function handleModalOverlayClick(event) {
+    // Close only when clicking the dark backdrop, not the card itself
+    if (event.target === event.currentTarget) {
+        closeModal();
+    }
+}
+
+/* Gallery dot sync on scroll */
+function updateGalleryDots(track) {
+    const slideWidth = track.clientWidth;
+    const index = Math.round(track.scrollLeft / slideWidth);
+    const dots = document.querySelectorAll('.gallery-dot');
+    dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
+}
+
+function goToSlide(index) {
+    const track = document.getElementById('gallery-track');
+    if (!track) return;
+    track.scrollTo({ left: track.clientWidth * index, behavior: 'smooth' });
+}
+
+/* ====================================================
+   Utilities
+   ==================================================== */
 
 function showError(message) {
     document.getElementById('loading-view').style.display = 'none';

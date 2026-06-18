@@ -51,6 +51,18 @@
         </footer>
     </div>
 
+    <!-- Attraction Details Modal Overlay -->
+    <div id="detail-modal" class="modal-overlay" style="display: none;" onclick="handleModalOverlayClick(event)">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+            <div id="modal-gallery" class="modal-gallery-container"></div>
+            <div class="modal-body">
+                <h2 id="modal-title" class="modal-title"></h2>
+                <div id="modal-text" class="modal-content-text"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Cryptography & Application Scripts -->
     <script src="js/crypto.js"></script>
     <script src="js/viewer.js"></script>
