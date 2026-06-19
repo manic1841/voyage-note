@@ -154,8 +154,8 @@ function openModal(detailsId) {
     // Populate title
     titleEl.innerHTML = details.title || '';
 
-    // Populate text content
-    textEl.textContent = details.content || '';
+    // Populate text content (supports HTML formatting)
+    textEl.innerHTML = details.content || '';
 
     // Build gallery
     galleryContainer.innerHTML = '';
