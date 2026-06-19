@@ -24,6 +24,7 @@ voyage-note/
 │   ├── index.json.enc      # 加密後的行程列表（可安全提交至 GitHub）
 │   └── *.json.enc          # 加密後的行程資料（可安全提交至 GitHub）
 └── tools/
+    ├── decrypt.js          # 本地解密 CLI 工具（Node.js 執行，無外部依賴）
     └── encrypt.js          # 本地加密 CLI 工具（Node.js 執行，無外部依賴）
 ```
 
@@ -48,14 +49,23 @@ voyage-note/
       "items": [
         {
           "time": "13:00",
-          "activity": "活動名稱或 HTML 格式描述文字"
+          "activity": "活動名稱或 HTML 格式描述文字",
+          "details": {
+            "title": "景點/活動詳細介紹標題",
+            "images": [
+              "https://images.unsplash.com/photo-1527061011665-3652c757a4d4?auto=format&fit=crop&w=800&q=80"
+            ],
+            "content": "詳細遊記、歷史背景、自駕避坑筆記或詳細介紹內文..."
+          }
         }
       ]
     }
   ]
 }
 ```
-*提示：`activity` 支援直接寫入 HTML 標籤（如 `<br>`, `<strong>`, `<small>` 等）來美化排版。*
+*提示：*
+* 1. `activity` 支援直接寫入 HTML 標籤（如 `<br>`, `<strong>`, `<small>` 等）來美化排版。
+* 2. `items` 中的項目可包含選填的 `details` 物件（注意是複數 `details`），其 `title` 與 `content` 欄位皆支援寫入 HTML 標籤（如 `<br>`, `<strong>` 等）來進行排版與設計（會於網頁中以「閱讀詳細介紹」按鈕及彈出視窗呈現）。
 
 ### 步驟 2：更新原始行程列表
 編輯 `trips/raw/index.json`，將新行程的卡片資訊追加到陣列中：
@@ -101,6 +111,22 @@ GitHub Pages 部署完成後，家人即可使用你設定的密碼登入瀏覽�
 npx -y http-server -p 8080
 ```
 啟動後在瀏覽器打開 `http://localhost:8080` 即可測試。
+
+
+
+---
+
+## 如何還原/解密行程資料
+
+如果你需要在另一台電腦上編輯已加密的行程，或者想要還原明文資料：
+
+1. 確保已安裝 Node.js。
+2. 執行以下 Node.js 指令進行解密：
+   ```bash
+   # 語法：node tools/decrypt.js <你的密碼>
+   node tools/decrypt.js voyage
+   ```
+3. 解密後的明文 JSON 檔案會輸出至 `trips/raw/` 目錄中。
 
 ---
 
