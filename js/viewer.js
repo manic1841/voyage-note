@@ -130,11 +130,30 @@ function renderTrip(trip) {
 
 function toggleDay(headerEl) {
     const dayDiv = headerEl.parentElement;
+    const contentEl = dayDiv.querySelector('.day-content');
     const isActive = dayDiv.classList.contains('day-day-active');
+    
     if (isActive) {
+        // Start collapsing from the current height
+        contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
+        contentEl.offsetHeight; // force reflow
+        
         dayDiv.classList.remove('day-day-active');
+        contentEl.style.maxHeight = '0px';
     } else {
         dayDiv.classList.add('day-day-active');
+        contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
+        
+        // Remove inline max-height after transition to allow dynamic resizing (e.g., orientation change)
+        const onTransitionEnd = (e) => {
+            if (e.propertyName === 'max-height') {
+                if (dayDiv.classList.contains('day-day-active')) {
+                    contentEl.style.maxHeight = 'none';
+                }
+                contentEl.removeEventListener('transitionend', onTransitionEnd);
+            }
+        };
+        contentEl.addEventListener('transitionend', onTransitionEnd);
     }
 }
 

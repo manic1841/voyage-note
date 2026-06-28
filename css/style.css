@@ -380,7 +380,7 @@ header p {
 }
 
 .day-day-active .day-content {
-    max-height: 1500px; /* Large enough to fit content */
+    max-height: none;
     padding-top: 1.25rem;
     padding-bottom: 0.75rem;
 }
