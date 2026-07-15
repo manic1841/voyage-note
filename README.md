@@ -64,7 +64,7 @@ voyage-note/
 }
 ```
 *提示：*
-* 1. `activity` 支援直接寫入 HTML 標籤（如 `<br>`, `<strong>`, `<small>` 等）來美化排版。
+* 1. `activity` 與最外層的 `notes` 欄位皆支援直接寫入 HTML 標籤（如 `<br>`, `<strong>`, `<small>` 等）來美化排版。
 * 2. `items` 中的項目可包含選填的 `details` 物件（注意是複數 `details`），其 `title` 與 `content` 欄位皆支援寫入 HTML 標籤（如 `<br>`, `<strong>` 等）來進行排版與設計（會於網頁中以「閱讀詳細介紹」按鈕及彈出視窗呈現）。
 
 ### 步驟 2：更新原始行程列表

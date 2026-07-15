@@ -54,7 +54,7 @@ function renderTrip(trip) {
     // Notes Section
     const notesEl = document.getElementById('trip-notes');
     if (trip.notes) {
-        notesEl.textContent = trip.notes;
+        notesEl.innerHTML = trip.notes;
         notesEl.style.display = 'block';
     } else {
         notesEl.style.display = 'none';
