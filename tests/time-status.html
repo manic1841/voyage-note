@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>行程時間狀態測試</title>
+</head>
+<body>
+    <h1>行程時間狀態測試</h1>
+    <pre id="results"></pre>
+    <script src="../js/itinerary-time.js"></script>
+    <script>
+        const trip = { dates: '2027/02/25 - 2027/02/28' };
+        const day = { day: 'Day 1 (2/25)' };
+        const local = (dayOfMonth, hour, minute = 0) => new Date(2027, 1, dayOfMonth, hour, minute);
+        const cases = [
+            ['開始前', day, '10:00 - 11:00', local(25, 9, 59), 'upcoming'],
+            ['開始時間', day, '10:00 - 11:00', local(25, 10), 'current'],
+            ['結束前', day, '10:00 - 11:00', local(25, 10, 59), 'current'],
+            ['結束時間', day, '10:00 - 11:00', local(25, 11), 'ended'],
+            ['只有開始時間之前', day, '10:00', local(25, 9, 59), 'upcoming'],
+            ['只有開始時間之後', day, '10:00', local(25, 10), 'started'],
+            ['隔日仍不推測結束', day, '10:00', local(26, 10), 'started'],
+            ['明確跨日', day, '20:40 - 12:50 (+1)', local(26, 10), 'current'],
+            ['明確跨日結束', day, '20:40 - 12:50 (+1)', local(26, 12, 50), 'ended'],
+            ['全形跨日標記', day, '20:40 – 12:50（+1）', local(26, 10), 'current'],
+            ['未標示跨日', day, '20:40 - 12:50', local(25, 22), 'unknown'],
+            ['相同開始結束時間', day, '10:00 - 10:00', local(25, 10), 'unknown'],
+            ['模糊時間', day, '下午', local(25, 12), 'unknown'],
+            ['無效時間', day, '25:00', local(25, 12), 'unknown'],
+            ['無法判定精確時間', day, '約 10:00', local(25, 12), 'unknown'],
+            ['缺少日期', { day: 'Day 1' }, '10:00', local(25, 12), 'unknown'],
+            ['無效日期', { date: '2027-02-30' }, '10:00', local(25, 12), 'unknown'],
+            ['明確日期', { date: '2027-02-26' }, '10:00', local(25, 12), 'upcoming']
+        ];
+        const failures = cases.flatMap(([name, testDay, time, now, expected]) => {
+            const actual = getTimeStatus(testDay, { time }, trip, now);
+            return actual === expected ? [] : [`${name}: expected ${expected}, got ${actual}`];
+        });
+        const dayCases = [
+            ['日期已過', day, local(26, 0), 'past'],
+            ['日期為今天', day, local(25, 23), 'today'],
+            ['日期未來', day, local(24, 23), 'future'],
+            ['日期缺失', { day: 'Day 1' }, local(25, 0), 'unknown'],
+            ['日期無效', { date: '2027-02-30' }, local(25, 0), 'unknown']
+        ];
+        failures.push(...dayCases.flatMap(([name, testDay, now, expected]) => {
+            const actual = getDayStatus(testDay, trip, now);
+            return actual === expected ? [] : [`${name}: expected ${expected}, got ${actual}`];
+        }));
+        const results = document.getElementById('results');
+        results.dataset.failed = String(failures.length);
+        results.textContent = failures.length ? failures.join('\n') : `${cases.length + dayCases.length} 個測試通過`;
+        if (failures.length) throw new Error(results.textContent);
+    </script>
+</body>
+</html>

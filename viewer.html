@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>旅遊手冊 - Voyage Note</title>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
     <div class="container">
@@ -13,8 +14,14 @@
             <a href="index.html" class="back-link">
                 <span>←</span> 返回行程列表
             </a>
-            <button onclick="logout()" class="logout-btn">登出</button>
+            <div class="nav-actions">
+                <div class="theme-control">
+                    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="切換外觀"></button>
+                </div>
+                <button onclick="logout()" class="logout-btn">登出</button>
+            </div>
         </div>
+        <div id="theme-message" class="theme-message" role="status"></div>
 
         <main id="viewer-content">
             <!-- Loading view -->
@@ -40,8 +47,8 @@
                 <!-- Mode Toolbar -->
                 <div class="vn-toolbar">
                     <div class="vn-mode-switch" id="mode-switch">
-                        <button data-mode="planning" class="active">🗂️ 出發前 Planning</button>
-                        <button data-mode="ontrip">📍 出發後 On-trip</button>
+                        <button type="button" data-mode="planning" class="active" aria-pressed="true">行前準備</button>
+                        <button type="button" data-mode="ontrip" aria-pressed="false">旅程中</button>
                     </div>
                     <span class="vn-mode-hint" id="mode-hint"></span>
                 </div>
@@ -60,9 +67,9 @@
     </div>
 
     <!-- Attraction Details Modal Overlay -->
-    <div id="detail-modal" class="modal-overlay" style="display: none;" onclick="handleModalOverlayClick(event)">
+    <div id="detail-modal" class="modal-overlay" style="display: none;" onclick="handleModalOverlayClick(event)" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-card">
-            <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+            <button class="modal-close-btn" onclick="closeModal()" aria-label="關閉詳細介紹">&times;</button>
             <div id="modal-gallery" class="modal-gallery-container"></div>
             <div class="modal-body">
                 <h2 id="modal-title" class="modal-title"></h2>
@@ -73,6 +80,7 @@
 
     <!-- Cryptography & Application Scripts -->
     <script src="js/crypto.js"></script>
-    <script src="js/viewer.js?v=2"></script>
+    <script src="js/itinerary-time.js?v=1"></script>
+    <script src="js/viewer.js?v=6"></script>
 </body>
 </html>

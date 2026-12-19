@@ -4,10 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Voyage Note - 我們的專屬旅遊手冊</title>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
     <div class="container">
+        <div class="theme-control">
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="切換外觀"></button>
+            <span id="theme-message" role="status"></span>
+        </div>
         <!-- Header Section -->
         <header>
             <h1>Voyage Note</h1>
@@ -37,7 +42,7 @@
 
             <!-- Dashboard View -->
             <div id="dashboard-view" style="display: none;">
-                <div class="nav-bar" style="margin-bottom: 3rem;">
+                <div class="nav-bar dashboard-nav">
                     <div style="color: var(--text-secondary); font-size: 0.95rem;">
                         歡迎瀏覽我們的家族旅遊計畫 ✨
                     </div>
@@ -56,6 +61,6 @@
 
     <!-- Cryptography & Application Scripts -->
     <script src="js/crypto.js"></script>
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=3"></script>
 </body>
 </html>

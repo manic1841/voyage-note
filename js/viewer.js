@@ -15,9 +15,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadTripDetail(tripId, password);
 
-    // Close modal on ESC key
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeModal();
+        if (e.key === 'Tab') {
+            const modal = document.getElementById('detail-modal');
+            if (modal.style.display === 'none') return;
+            const focusable = [...modal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+                .filter(element => element.getClientRects().length);
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
     });
 });
 
@@ -60,6 +75,7 @@ let currentTrip = null;
 let currentTripId = '';
 let currentMode = 'planning';
 let currentDayIndex = 0;
+let modalTrigger = null;
 
 function esc(str) {
     return String(str ?? '').replace(/[&<>"']/g, c => ({
@@ -71,34 +87,23 @@ function esc(str) {
     }[c]));
 }
 
-function toYMD(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
+const TIME_STATUS_LABEL = {
+    upcoming: '未開始',
+    current: '進行中',
+    started: '已開始',
+    ended: '已結束',
+    unknown: '狀態未判定'
+};
 
-function parseTripRange(dates) {
-    const matches = [...String(dates || '').matchAll(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g)];
-    if (matches.length < 1) return null;
-    const make = m => `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
-    return {
-        start: make(matches[0]),
-        end: matches[1] ? make(matches[1]) : make(matches[0])
-    };
-}
+const DAY_STATUS_LABEL = {
+    past: '已過',
+    today: '今天',
+    future: '未來',
+    unknown: '日期未定'
+};
 
-function getDayDate(day, trip) {
-    if (day.date) return day.date;
-    const range = parseTripRange(trip.dates);
-    if (!range) return '';
-    const m = String(day.day || '').match(/\((\d{1,2})\/(\d{1,2})\)/);
-    if (!m) return '';
-    const startYear = Number(range.start.slice(0, 4));
-    const startMonth = Number(range.start.slice(5, 7));
-    const month = Number(m[1]);
-    const year = month < startMonth ? startYear + 1 : startYear;
-    return `${year}-${String(month).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
+function getDayChoiceLabel(day, index, status) {
+    return `第 ${index + 1} 天${day.day ? '：' + day.day : ''}（${DAY_STATUS_LABEL[status]}）`;
 }
 
 function findTodayIndex(trip) {
@@ -169,12 +174,13 @@ function setMode(mode) {
     currentMode = mode;
     document.querySelectorAll('#mode-switch button').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
+        btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
     });
     document.getElementById('planning-view').style.display = mode === 'planning' ? 'block' : 'none';
     document.getElementById('ontrip-view').style.display = mode === 'ontrip' ? 'block' : 'none';
     document.getElementById('mode-hint').textContent = mode === 'planning'
-        ? '重點：準備進度與每日鳥瞰'
-        : '重點：今天的一句話摘要、交通與告警';
+        ? '查看行前準備與每日總覽'
+        : '依裝置當地時間顯示行程狀態';
     if (mode === 'ontrip') renderOnTrip();
 }
 
@@ -191,10 +197,10 @@ function renderPlanning() {
     if (prep.checklist && prep.checklist.length) {
         html += `
             <div class="vn-section open" data-section>
-                <div class="vn-section-head" data-toggle-section>
-                    <div class="vn-section-title">📋 行前清單 <span class="vn-count" id="check-count"></span></div>
-                    <span class="vn-arrow">▼</span>
-                </div>
+                <button type="button" class="vn-section-head" data-toggle-section aria-expanded="true">
+                    <span class="vn-section-title">📋 行前清單 <span class="vn-count" id="check-count"></span></span>
+                    <span class="vn-arrow" aria-hidden="true">▼</span>
+                </button>
                 <div class="vn-section-body">
                     <div class="vn-progress"><span id="check-progress"></span></div>
                     <div id="checklist-root"></div>
@@ -205,10 +211,10 @@ function renderPlanning() {
     if (prep.pending && prep.pending.length) {
         html += `
             <div class="vn-section open" data-section>
-                <div class="vn-section-head" data-toggle-section>
-                    <div class="vn-section-title">⏳ 待預訂 / 待確認 <span class="vn-count" id="pending-count"></span></div>
-                    <span class="vn-arrow">▼</span>
-                </div>
+                <button type="button" class="vn-section-head" data-toggle-section aria-expanded="true">
+                    <span class="vn-section-title">⏳ 待預訂 / 待確認 <span class="vn-count" id="pending-count"></span></span>
+                    <span class="vn-arrow" aria-hidden="true">▼</span>
+                </button>
                 <div class="vn-section-body" id="pending-root"></div>
             </div>`;
     }
@@ -217,10 +223,10 @@ function renderPlanning() {
     if (logisticsHtml) {
         html += `
             <div class="vn-section" data-section>
-                <div class="vn-section-head" data-toggle-section>
-                    <div class="vn-section-title">✈️ 交通與住宿</div>
-                    <span class="vn-arrow">▼</span>
-                </div>
+                <button type="button" class="vn-section-head" data-toggle-section aria-expanded="false">
+                    <span class="vn-section-title">✈️ 交通與住宿</span>
+                    <span class="vn-arrow" aria-hidden="true">▼</span>
+                </button>
                 <div class="vn-section-body">
                     <div class="vn-logi">${logisticsHtml}</div>
                 </div>
@@ -231,10 +237,10 @@ function renderPlanning() {
     if (emergency.length) {
         html += `
             <div class="vn-section" data-section>
-                <div class="vn-section-head" data-toggle-section>
-                    <div class="vn-section-title">🆘 緊急資訊</div>
-                    <span class="vn-arrow">▼</span>
-                </div>
+                <button type="button" class="vn-section-head" data-toggle-section aria-expanded="false">
+                    <span class="vn-section-title">🆘 緊急資訊</span>
+                    <span class="vn-arrow" aria-hidden="true">▼</span>
+                </button>
                 <div class="vn-section-body">
                     <div class="vn-logi">
                         ${emergency.map(e => `
@@ -252,10 +258,10 @@ function renderPlanning() {
     if (notesHtml || backups.length) {
         html += `
             <div class="vn-section" data-section>
-                <div class="vn-section-head" data-toggle-section>
-                    <div class="vn-section-title">📌 行前須知</div>
-                    <span class="vn-arrow">▼</span>
-                </div>
+                <button type="button" class="vn-section-head" data-toggle-section aria-expanded="false">
+                    <span class="vn-section-title">📌 行前須知</span>
+                    <span class="vn-arrow" aria-hidden="true">▼</span>
+                </button>
                 <div class="vn-section-body">
                     ${notesHtml ? `<div class="vn-legacy-notes">${notesHtml}</div>` : ''}
                     ${backups.length ? `<div class="vn-backups">${backups.map(b => `
@@ -265,11 +271,11 @@ function renderPlanning() {
     }
 
     const days = trip.itinerary || [];
-    html += `<div class="vn-days-heading">🗓️ 每日總覽 <small>收合只看一句話摘要</small></div>`;
+    html += `<div class="vn-days-heading"><h3>🗓️ 每日總覽</h3>${days.length ? '<div class="vn-day-controls"><button type="button" data-days-open="true">全部展開</button><button type="button" data-days-open="false">全部收合</button></div>' : ''}</div>`;
     if (!days.length) {
         html += '<p class="vn-empty">此行程暫無詳細日程安排。</p>';
     } else {
-        html += days.map((day, i) => renderDayCard(day, i, { open: i === 0 })).join('');
+        html += days.map((day, i) => renderDayCard(day, i)).join('');
     }
 
     root.innerHTML = html;
@@ -282,9 +288,21 @@ function renderPlanning() {
     }
 
     root.querySelectorAll('[data-toggle-section]').forEach(head => {
-        head.addEventListener('click', () => head.closest('[data-section]').classList.toggle('open'));
+        head.addEventListener('click', () => {
+            const open = head.closest('[data-section]').classList.toggle('open');
+            head.setAttribute('aria-expanded', String(open));
+        });
     });
     bindDayToggles(root);
+    root.querySelectorAll('[data-days-open]').forEach(button => {
+        button.addEventListener('click', () => {
+            const open = button.dataset.daysOpen === 'true';
+            root.querySelectorAll('.vn-day').forEach(day => {
+                day.classList.toggle('open', open);
+                day.querySelector('[data-toggle-day]').setAttribute('aria-expanded', String(open));
+            });
+        });
+    });
 }
 
 function getCheckState() {
@@ -455,7 +473,7 @@ function renderLogisticsHtml(prep) {
    Day Card Rendering
    ==================================================== */
 
-function renderItemHtml(item, dayIndex, itemIndex) {
+function renderItemHtml(item, dayIndex, itemIndex, onTrip = false, day = null, now = new Date()) {
     const rawActivity = item.activity ? String(item.activity) : '';
     const split = splitActivity(rawActivity);
     const titleHtml = item.title ? esc(item.title) : split.title;
@@ -477,10 +495,11 @@ function renderItemHtml(item, dayIndex, itemIndex) {
         window._tripDetailsMap[safeId] = item.details;
         actions.push(`<button class="vn-mini-btn" onclick="event.stopPropagation(); openModal('${safeId}')">ℹ️ 詳細介紹</button>`);
     }
+    const status = onTrip ? getTimeStatus(day, item, currentTrip, now) : '';
 
     return `
-        <div class="vn-item" style="--type-color: var(--type-${type})">
-            <div class="vn-item-time">${esc(item.time || '—')}</div>
+        <div class="vn-item" ${onTrip ? `data-time-status-item="${itemIndex}" data-time-status="${status}"` : ''} style="--type-color: var(--type-${type})">
+            <div class="vn-item-time"><span>${esc(item.time || '—')}</span>${onTrip ? `<span class="vn-time-status">${TIME_STATUS_LABEL[status]}</span>` : ''}</div>
             <div class="vn-item-dot-wrap"><span class="vn-item-dot"></span></div>
             <div class="vn-item-content">
                 <div class="vn-item-title">
@@ -494,22 +513,23 @@ function renderItemHtml(item, dayIndex, itemIndex) {
 
 function renderDayCard(day, index, opts = {}) {
     const items = day.items || [];
-    const itemsHtml = items.map((item, i) => renderItemHtml(item, index, i)).join('');
+    const now = new Date();
+    const itemsHtml = items.map((item, i) => renderItemHtml(item, index, i, opts.onTrip, day, now)).join('');
     const transportHtml = (day.transport || []).map(t => `<span class="vn-pill">${esc(t)}</span>`).join('');
     const alertHtml = day.alert ? `<span class="vn-pill alert">⚠️ ${esc(day.alert)}</span>` : '';
     const takeaway = day.takeaway || '';
 
     return `
         <div class="vn-day${opts.open ? ' open' : ''}${opts.today ? ' today' : ''}" data-day-index="${index}">
-            <div class="vn-day-head" data-toggle-day>
+            <button type="button" class="vn-day-head" data-toggle-day aria-expanded="${!!opts.open}">
                 <span class="vn-day-chip">${esc(day.day || ('Day ' + (index + 1)))}</span>
-                <div class="vn-day-main">
-                    <div class="vn-day-title">${esc(day.title || '')}</div>
-                    ${takeaway ? `<div class="vn-takeaway">${esc(takeaway)}</div>` : ''}
-                    ${(transportHtml || alertHtml) ? `<div class="vn-day-meta">${transportHtml}${alertHtml}</div>` : ''}
-                </div>
-                <span class="vn-arrow">▼</span>
-            </div>
+                <span class="vn-day-main">
+                    <span class="vn-day-title">${esc(day.title || '')}</span>
+                    ${takeaway ? `<span class="vn-takeaway">${esc(takeaway)}</span>` : ''}
+                    ${(transportHtml || alertHtml) ? `<span class="vn-day-meta">${transportHtml}${alertHtml}</span>` : ''}
+                </span>
+                <span class="vn-arrow" aria-hidden="true">▼</span>
+            </button>
             <div class="vn-day-body">
                 ${day.notes ? `<div class="vn-day-note">${day.notes}</div>` : ''}
                 <div class="vn-timeline">${itemsHtml || '<p class="vn-empty" style="padding:1rem;">今天沒有安排行程，自由探索！</p>'}</div>
@@ -519,7 +539,10 @@ function renderDayCard(day, index, opts = {}) {
 
 function bindDayToggles(container) {
     container.querySelectorAll('[data-toggle-day]').forEach(head => {
-        head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
+        head.addEventListener('click', () => {
+            const open = head.parentElement.classList.toggle('open');
+            head.setAttribute('aria-expanded', String(open));
+        });
     });
 }
 
@@ -539,30 +562,76 @@ function renderOnTrip() {
 
     if (currentDayIndex < 0 || currentDayIndex >= days.length) currentDayIndex = 0;
     const day = days[currentDayIndex];
-    const dayDate = getDayDate(day, trip);
-    const isToday = dayDate === toYMD(new Date());
+    const now = new Date();
+    const isToday = getDayStatus(day, trip, now) === 'today';
 
     const stripHtml = `
-        <div class="vn-today-banner">📍 ${isToday ? '今天是' : '顯示'} ${esc(day.day || '')}｜${esc(day.takeaway || day.title || '')}</div>
+        <div class="vn-today-banner" data-ontrip-banner>📍 ${isToday ? '今天' : '已選擇'} ${esc(day.day || ('Day ' + (currentDayIndex + 1)))} · 第 ${currentDayIndex + 1} / ${days.length} 天</div>
         ${day.alert ? `<div class="vn-today-banner alert">⚠️ ${esc(day.alert)}</div>` : ''}`;
 
     const railHtml = days.map((d, i) => {
-        const label = String(d.day || ('Day ' + (i + 1))).replace(/\s*\(.*\)\s*$/, '');
-        return `<button class="${i === currentDayIndex ? 'active' : ''}" data-rail-day="${i}">${esc(label)}</button>`;
+        const status = getDayStatus(d, trip, now);
+        const label = getDayChoiceLabel(d, i, status);
+        return `<button type="button" class="${i === currentDayIndex ? 'active' : ''}" data-rail-day="${i}" data-day-status="${status}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${i === currentDayIndex}">${i + 1}</button>`;
     }).join('');
 
     root.innerHTML = `
         <div class="vn-today-strip">${stripHtml}</div>
-        <div class="vn-rail">${railHtml}</div>
-        <div id="ontrip-day">${renderDayCard(day, currentDayIndex, { open: true, today: isToday })}</div>`;
+        <div class="vn-rail" aria-label="選擇行程日期">${railHtml}</div>
+        <div class="vn-day-key" aria-label="日期狀態圖例">
+            <span data-day-status="past">已過</span>
+            <span data-day-status="today">今天</span>
+            <span data-day-status="future">未來</span>
+            <span data-day-status="unknown">日期未定</span>
+        </div>
+        <p class="vn-time-hint">依裝置當地時間顯示，不代表實際完成狀態。</p>
+        <div id="ontrip-day">${renderDayCard(day, currentDayIndex, { open: true, today: isToday, onTrip: true })}</div>`;
+
+    const rail = root.querySelector('.vn-rail');
+    const selectedDay = rail.querySelector('[data-rail-day].active');
+    rail.scrollLeft = selectedDay.offsetLeft - (rail.clientWidth - selectedDay.offsetWidth) / 2;
 
     root.querySelectorAll('[data-rail-day]').forEach(btn => {
         btn.addEventListener('click', () => {
             currentDayIndex = Number(btn.dataset.railDay);
             renderOnTrip();
+            root.querySelector(`[data-rail-day="${currentDayIndex}"]`).focus({ preventScroll: true });
         });
     });
     bindDayToggles(root);
+}
+
+function updateOnTripTimeStatuses() {
+    if (!currentTrip || currentMode !== 'ontrip') return;
+    const day = (currentTrip.itinerary || [])[currentDayIndex];
+    if (!day) return;
+    const root = document.getElementById('ontrip-view');
+    const now = new Date();
+    const isToday = getDayStatus(day, currentTrip, now) === 'today';
+    const banner = root.querySelector('[data-ontrip-banner]');
+    if (!banner) return;
+    const bannerText = `📍 ${isToday ? '今天' : '已選擇'} ${day.day || ('Day ' + (currentDayIndex + 1))} · 第 ${currentDayIndex + 1} / ${currentTrip.itinerary.length} 天`;
+    if (banner.textContent !== bannerText) banner.textContent = bannerText;
+    root.querySelector('#ontrip-day .vn-day').classList.toggle('today', isToday);
+    root.querySelectorAll('[data-rail-day]').forEach(button => {
+        const index = Number(button.dataset.railDay);
+        const choice = currentTrip.itinerary[index];
+        const status = getDayStatus(choice, currentTrip, now);
+        if (button.dataset.dayStatus !== status) {
+            button.dataset.dayStatus = status;
+            const label = getDayChoiceLabel(choice, index, status);
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        }
+    });
+    root.querySelectorAll('[data-time-status-item]').forEach(element => {
+        const item = (day.items || [])[Number(element.dataset.timeStatusItem)];
+        const status = getTimeStatus(day, item, currentTrip, now);
+        if (element.dataset.timeStatus !== status) {
+            element.dataset.timeStatus = status;
+            element.querySelector('.vn-time-status').textContent = TIME_STATUS_LABEL[status];
+        }
+    });
 }
 
 /* Bind mode switch once */
@@ -574,6 +643,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn.dataset.mode === currentMode) return;
             setMode(btn.dataset.mode);
         });
+    });
+    setInterval(() => {
+        if (!document.hidden) updateOnTripTimeStatuses();
+    }, 1000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) updateOnTripTimeStatuses();
     });
 });
 
@@ -589,6 +664,7 @@ function openModal(detailsId) {
     const galleryContainer = document.getElementById('modal-gallery');
     const titleEl = document.getElementById('modal-title');
     const textEl = document.getElementById('modal-text');
+    modalTrigger = document.activeElement;
 
     // Populate title
     titleEl.innerHTML = details.title || '';
@@ -617,10 +693,12 @@ function openModal(detailsId) {
     // Show modal
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden'; // prevent background scroll
+    modal.querySelector('.modal-close-btn').focus();
 }
 
 function closeModal() {
     const modal = document.getElementById('detail-modal');
+    if (modal.style.display === 'none') return;
     const card = modal.querySelector('.modal-card');
 
     // Play exit animation before hiding
@@ -647,6 +725,7 @@ function closeModal() {
         document.body.style.overflow = '';
         // Reset card animation for next open
         card.style.animation = '';
+        if (modalTrigger && modalTrigger.isConnected) modalTrigger.focus();
     }, 250);
 }
 
