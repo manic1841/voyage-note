@@ -73,7 +73,7 @@ function renderTrips(trips) {
                 <div class="trip-dates">${trip.dates}</div>
                 <h3 class="trip-title">${trip.title}</h3>
                 <p class="trip-desc">${trip.description || ''}</p>
-                <div style="margin-top: auto; display: flex; align-items: center; justify-content: flex-end; color: var(--accent-start); font-size: 0.9rem; font-weight: 600; gap: 0.25rem;">
+                <div class="trip-card-action">
                     進入手冊 <span>→</span>
                 </div>
             </div>
