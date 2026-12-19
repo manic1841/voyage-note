@@ -67,6 +67,79 @@ voyage-note/
 * 1. `activity` 與最外層的 `notes` 欄位皆支援直接寫入 HTML 標籤（如 `<br>`, `<strong>`, `<small>` 等）來美化排版。
 * 2. `items` 中的項目可包含選填的 `details` 物件（注意是複數 `details`），其 `title` 與 `content` 欄位皆支援寫入 HTML 標籤（如 `<br>`, `<strong>` 等）來進行排版與設計（會於網頁中以「閱讀詳細介紹」按鈕及彈出視窗呈現）。
 
+### 新版選填欄位（Planning / On-trip 模式）
+
+現有舊格式 JSON 完全相容；以下欄位可漸進加入，加入後頁面會自動啟用新視圖：
+
+```jsonc
+{
+  "summary": "一句話總覽",
+  "overview": {
+    "emergency": [{ "label": "旅遊保險", "value": "保單號碼 / 24h 電話" }]
+  },
+  "prep": {
+    "checklist": [
+      { "id": "passport", "category": "證件", "text": "護照效期 6 個月以上", "done": false, "deadline": "出發前 1 個月" }
+    ],
+    "pending": [
+      { "text": "預訂租車", "status": "unbooked", "relatedDay": "Day 1", "note": "尚未預訂" }
+    ],
+    "flights": [
+      { "date": "8/1", "flightNo": "TR892", "route": "TPE T1 13:00 → 新千歲 17:55", "note": "接駁資訊" }
+    ],
+    "rentals": [
+      {
+        "company": "Budget",
+        "pickup": { "date": "8/1", "time": "19:00", "location": "新千歲機場店", "phone": "050-1721-8873" },
+        "dropoff": { "date": "8/5", "time": "19:00", "location": "すすきの南10条店", "phone": "011-522-8605" },
+        "car": "Toyota Noah 同級",
+        "cost": "¥71,000",
+        "notes": "還車前加滿油",
+        "warn": "現場付款"
+      }
+    ],
+    "stays": [
+      {
+        "name": "Stay's OTARU",
+        "checkin": "2026-08-01", "checkout": "2026-08-04", "nights": 3,
+        "address": "小樽市…", "phone": "…", "mapUrl": "https://…",
+        "parking": "免費停車位", "notes": "住宿稅 ¥200/人/晚"
+      }
+    ]
+  },
+  "itinerary": [
+    {
+      "day": "Day 2 (8/2)",
+      "date": "2026-08-02",
+      "title": "當日標題",
+      "takeaway": "一句話簡述當天行程與交通",
+      "transport": ["🚙 自駕約 1h ⇄ 余市", "🚶 午後市區徒步"],
+      "alert": "22:00 前回旅館",
+      "notes": "展開後的補充說明",
+      "items": [
+        {
+          "time": "10:15 - 11:30",
+          "type": "sight",          // transport | food | sight | stay | activity | free
+          "title": "余市威士忌蒸餾所",
+          "summary": "建議停留 1.5 小時",
+          "phone": "0135-23-3131",
+          "mapUrl": "https://maps.app.goo.gl/…",
+          "details": { "title": "…", "images": [], "content": "…" }
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "notes": "原有的行前須知（也可繼續留在根層 notes）",
+    "backups": [{ "trigger": "排隊超過 1 小時", "action": "改去備案餐廳" }]
+  }
+}
+```
+
+* `items[].title` 與 `summary` 為新格式；若尚未遷移，頁面會自動把原本 `activity` 的第一行當標題、其餘當摘要，並依 emoji / 關鍵字推斷類型。
+* 若行程期間包含今天，進入頁面會自動切到「出發後 On-trip」模式並定位到今天；否則預設顯示「出發前 Planning」。
+* 行前清單的勾選狀態會存在瀏覽器 `localStorage`，不上傳伺服器。
+
 ### 步驟 2：更新原始行程列表
 編輯 `trips/raw/index.json`，將新行程的卡片資訊追加到陣列中：
 

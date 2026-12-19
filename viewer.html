@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>旅遊手冊 - Voyage Note</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
     <div class="container">
@@ -34,15 +34,23 @@
                 <div class="viewer-header">
                     <div id="trip-dates" class="viewer-dates"></div>
                     <h2 id="trip-title" class="viewer-title"></h2>
+                    <p id="trip-summary" class="viewer-summary"></p>
                 </div>
 
-                <!-- Notes Section -->
-                <div id="trip-notes" class="notes-section"></div>
-
-                <!-- Accordion Itinerary Section -->
-                <div id="trip-itinerary" class="itinerary-list">
-                    <!-- Days will be dynamically generated here -->
+                <!-- Mode Toolbar -->
+                <div class="vn-toolbar">
+                    <div class="vn-mode-switch" id="mode-switch">
+                        <button data-mode="planning" class="active">🗂️ 出發前 Planning</button>
+                        <button data-mode="ontrip">📍 出發後 On-trip</button>
+                    </div>
+                    <span class="vn-mode-hint" id="mode-hint"></span>
                 </div>
+
+                <!-- Planning View -->
+                <div id="planning-view"></div>
+
+                <!-- On-trip View -->
+                <div id="ontrip-view" style="display: none;"></div>
             </div>
         </main>
 
@@ -65,6 +73,6 @@
 
     <!-- Cryptography & Application Scripts -->
     <script src="js/crypto.js"></script>
-    <script src="js/viewer.js"></script>
+    <script src="js/viewer.js?v=2"></script>
 </body>
 </html>

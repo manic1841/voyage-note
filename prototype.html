@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voyage Note — 新版行程手冊 Prototype</title>
+<link rel="stylesheet" href="css/style.css?v=2">
+<style>
+    :root {
+        --type-transport: #38bdf8;
+        --type-food: #fb923c;
+        --type-sight: #a78bfa;
+        --type-stay: #10b981;
+        --type-alert: #f87171;
+        --type-activity: #818cf8;
+    }
+
+    .proto-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .mode-switch {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid var(--card-border);
+        border-radius: 999px;
+        padding: 4px;
+    }
+
+    .mode-switch button {
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+    .mode-switch button.active {
+        background: var(--accent-gradient);
+        color: #fff;
+        box-shadow: var(--accent-glow);
+    }
+
+    .proto-badge {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        border: 1px dashed var(--card-border);
+        border-radius: 999px;
+        padding: 0.3rem 0.7rem;
+    }
+
+    /* Day card */
+    .p-day {
+        margin-bottom: 1rem;
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        background: rgba(30, 41, 59, 0.45);
+        overflow: hidden;
+        transition: var(--transition);
+    }
+    .p-day.open {
+        border-color: rgba(99, 102, 241, 0.35);
+        background: rgba(30, 41, 59, 0.7);
+    }
+    .p-day.today {
+        border-color: rgba(16, 185, 129, 0.55);
+        box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15), 0 10px 30px -15px rgba(16, 185, 129, 0.35);
+    }
+
+    .p-day-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        padding: 1rem 1.1rem;
+        cursor: pointer;
+    }
+    .p-day-head:hover { background: rgba(30, 41, 59, 0.5); }
+
+    .p-day-chip {
+        flex-shrink: 0;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: var(--accent-gradient);
+        color: #fff;
+        margin-top: 0.15rem;
+    }
+    .p-day.today .p-day-chip { background: linear-gradient(135deg, #059669, #34d399); }
+
+    .p-day-main { flex: 1; min-width: 0; }
+    .p-day-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        line-height: 1.35;
+        margin-bottom: 0.35rem;
+    }
+    .p-takeaway {
+        font-size: 0.86rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+    .p-day-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.55rem;
+    }
+    .p-pill {
+        font-size: 0.72rem;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.1);
+        background: rgba(15, 23, 42, 0.45);
+        color: var(--text-secondary);
+    }
+    .p-pill.alert {
+        border-color: rgba(248, 113, 113, 0.45);
+        color: #fca5a5;
+        background: rgba(248, 113, 113, 0.1);
+    }
+    .p-day-arrow {
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        transition: transform 0.3s ease;
+        margin-top: 0.4rem;
+    }
+    .p-day.open .p-day-arrow { transform: rotate(180deg); }
+
+    .p-day-body {
+        display: none;
+        padding: 0 1.1rem 1rem;
+    }
+    .p-day.open .p-day-body { display: block; }
+
+    .p-day-note {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        border-left: 2px solid var(--card-border);
+        padding-left: 0.7rem;
+        margin: 0.25rem 0 0.9rem;
+        line-height: 1.6;
+    }
+
+    /* Compact timeline */
+    .p-timeline { position: relative; }
+    .p-item {
+        display: flex;
+        gap: 0.75rem;
+        padding: 0.65rem 0.5rem;
+        border-radius: 10px;
+        transition: background 0.2s;
+    }
+    .p-item:hover { background: rgba(15, 23, 42, 0.35); }
+
+    .p-item-time {
+        flex: 0 0 82px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        line-height: 1.45;
+        padding-top: 0.1rem;
+    }
+
+    .p-item-dot-wrap {
+        position: relative;
+        flex: 0 0 12px;
+    }
+    .p-item-dot-wrap::before {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 0;
+        bottom: -0.65rem;
+        width: 2px;
+        background: rgba(99, 102, 241, 0.18);
+    }
+    .p-item:last-child .p-item-dot-wrap::before { display: none; }
+    .p-item-dot {
+        position: absolute;
+        left: 1px;
+        top: 0.35rem;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--type-color, var(--type-activity));
+        border: 2px solid #0f172a;
+        box-shadow: 0 0 8px var(--type-color, var(--type-activity));
+    }
+
+    .p-item-content { flex: 1; min-width: 0; }
+    .p-item-title {
+        font-size: 0.95rem;
+        font-weight: 500;
+        line-height: 1.45;
+    }
+    .p-item-type {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--type-color, var(--type-activity));
+        margin-right: 0.35rem;
+    }
+    .p-item-summary {
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        margin-top: 0.15rem;
+        line-height: 1.5;
+    }
+    .p-item-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.4rem;
+    }
+    .p-mini-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-family: inherit;
+        font-size: 0.72rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(15, 23, 42, 0.4);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    .p-mini-btn:hover {
+        color: var(--text-primary);
+        border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    /* ===== Planning view ===== */
+    .p-section {
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        background: rgba(30, 41, 59, 0.45);
+        margin-bottom: 1rem;
+        overflow: hidden;
+    }
+    .p-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.9rem 1.1rem;
+        cursor: pointer;
+    }
+    .p-section-head:hover { background: rgba(30, 41, 59, 0.55); }
+    .p-section-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .p-count {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        background: rgba(99, 102, 241, 0.25);
+        border-radius: 999px;
+        padding: 0.1rem 0.5rem;
+    }
+    .p-section-body {
+        display: none;
+        padding: 0 1.1rem 1rem;
+    }
+    .p-section.open .p-section-body { display: block; }
+    .p-section.open .p-day-arrow { transform: rotate(180deg); }
+
+    .p-progress {
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(15, 23, 42, 0.6);
+        overflow: hidden;
+        margin-bottom: 0.85rem;
+    }
+    .p-progress > span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #34d399);
+        transition: width 0.3s ease;
+    }
+
+    .p-check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.42rem 0;
+        font-size: 0.86rem;
+        cursor: pointer;
+    }
+    .p-check-row input {
+        margin-top: 0.18rem;
+        accent-color: #6366f1;
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+    .p-check-row.done .p-check-text {
+        color: var(--text-muted);
+        text-decoration: line-through;
+    }
+    .p-check-cat {
+        font-size: 0.72rem;
+        color: var(--accent-start);
+        font-weight: 600;
+        margin: 0.6rem 0 0.1rem;
+    }
+    .p-check-cat:first-child { margin-top: 0; }
+    .p-deadline {
+        font-size: 0.7rem;
+        color: #fca5a5;
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        border-radius: 999px;
+        padding: 0.05rem 0.45rem;
+        margin-left: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .p-pending-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+        font-size: 0.86rem;
+    }
+    .p-pending-row:last-child { border-bottom: none; }
+    .p-status {
+        flex-shrink: 0;
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        margin-top: 0.1rem;
+    }
+    .p-status.unbooked { background: rgba(248, 113, 113, 0.15); color: #fca5a5; }
+    .p-status.pending  { background: rgba(251, 146, 60, 0.15); color: #fdba74; }
+    .p-status.done     { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .p-pending-text strong { display: block; font-weight: 500; }
+    .p-pending-text small { color: var(--text-muted); font-size: 0.76rem; }
+
+    /* Logistics cards */
+    .p-logi {
+        display: grid;
+        gap: 0.6rem;
+        grid-template-columns: 1fr;
+    }
+    @media (min-width: 640px) {
+        .p-logi { grid-template-columns: 1fr 1fr; }
+    }
+    .p-logi-card {
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 12px;
+        padding: 0.75rem 0.85rem;
+        background: rgba(15, 23, 42, 0.35);
+        font-size: 0.82rem;
+        line-height: 1.55;
+    }
+    .p-logi-card h4 {
+        font-size: 0.82rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .p-logi-card .p-kv { color: var(--text-secondary); }
+    .p-logi-card .p-kv b { color: var(--text-primary); font-weight: 500; }
+    .p-logi-card .p-warn { color: #fca5a5; }
+
+    .p-today-strip {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .p-today-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 0.9rem;
+        border-radius: 12px;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        background: rgba(16, 185, 129, 0.08);
+        font-size: 0.82rem;
+        color: #a7f3d0;
+    }
+
+    .p-hidden { display: none !important; }
+
+    .p-rail {
+        display: flex;
+        gap: 0.4rem;
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1rem;
+        scrollbar-width: none;
+    }
+    .p-rail::-webkit-scrollbar { display: none; }
+    .p-rail button {
+        flex-shrink: 0;
+        font-family: inherit;
+        font-size: 0.76rem;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid var(--card-border);
+        background: rgba(30, 41, 59, 0.5);
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+    .p-rail button.active {
+        background: var(--accent-gradient);
+        border-color: transparent;
+        color: #fff;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="back-link"><span>←</span> 返回行程列表</a>
+        <span class="proto-badge">Prototype・使用示範資料，不動既有檔案</span>
+    </div>
+
+    <div class="viewer-header">
+        <div class="viewer-dates">2026/08/01 - 2026/08/08</div>
+        <h2 class="viewer-title">2026 北海道夏日紫藍漫遊之旅</h2>
+    </div>
+
+    <div class="proto-toolbar">
+        <div class="mode-switch" id="mode-switch">
+            <button data-mode="planning" class="active">🗂️ 出發前 Planning</button>
+            <button data-mode="ontrip">📍 出發後 On-trip</button>
+        </div>
+        <span class="proto-badge" id="mode-hint">重點：準備進度與每日鳥瞰</span>
+    </div>
+
+    <!-- ===== Planning view ===== -->
+    <div id="planning-view">
+        <div class="p-section open" data-section>
+            <div class="p-section-head" data-toggle-section>
+                <div class="p-section-title">📋 行前清單 <span class="p-count" id="check-count"></span></div>
+                <span class="p-day-arrow">▼</span>
+            </div>
+            <div class="p-section-body">
+                <div class="p-progress"><span id="check-progress"></span></div>
+                <div id="checklist-root"></div>
+            </div>
+        </div>
+
+        <div class="p-section open" data-section>
+            <div class="p-section-head" data-toggle-section>
+                <div class="p-section-title">⏳ 待預訂 / 待確認 <span class="p-count" id="pending-count"></span></div>
+                <span class="p-day-arrow">▼</span>
+            </div>
+            <div class="p-section-body" id="pending-root"></div>
+        </div>
+
+        <div class="p-section" data-section>
+            <div class="p-section-head" data-toggle-section>
+                <div class="p-section-title">✈️ 交通與住宿</div>
+                <span class="p-day-arrow">▼</span>
+            </div>
+            <div class="p-section-body">
+                <div class="p-logi" id="logistics-root"></div>
+            </div>
+        </div>
+
+        <div class="p-section-head" style="padding: 0.5rem 0.2rem; cursor: default; margin-bottom: 0.5rem;">
+            <div class="p-section-title">🗓️ 每日總覽 <span class="p-badge" style="font-size:.72rem;color:var(--text-muted);font-weight:400;">收合只看一句話摘要</span></div>
+        </div>
+        <div id="planning-days"></div>
+    </div>
+
+    <!-- ===== On-trip view ===== -->
+    <div id="ontrip-view" class="p-hidden">
+        <div class="p-today-strip" id="today-strip"></div>
+        <div class="p-rail" id="day-rail"></div>
+        <div id="ontrip-day"></div>
+    </div>
+
+    <footer><p>© 2026 Voyage Note. Prototype only.</p></footer>
+</div>
+
+<!-- Reuse simple modal -->
+<div id="p-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closePModal()">
+    <div class="modal-card">
+        <button class="modal-close-btn" onclick="closePModal()">&times;</button>
+        <div class="modal-body">
+            <h2 id="p-modal-title" class="modal-title"></h2>
+            <div id="p-modal-text" class="modal-content-text"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ============================================================
+   Demo data (in-memory only; existing JSON files untouched)
+   ============================================================ */
+const DEMO_TRIP = {
+    title: "2026 北海道夏日紫藍漫遊之旅",
+    dates: "2026/08/01 - 2026/08/08",
+    prep: {
+        checklist: [
+            { category: "證件與預約", id: "passport", text: "台灣護照（效期須高於出發日 6 個月）", done: true },
+            { category: "證件與預約", id: "license", text: "台灣駕照正本 + 日文譯本正本", done: true },
+            { category: "證件與預約", id: "etz", text: "ETC 卡（取車時向租車營業所租借）", done: false, deadline: "取車時" },
+            { category: "證件與預約", id: "rental", text: "Budget 租車（新千歲取車 / すすきの南10条還車）", done: false, deadline: "出發前確認" },
+            { category: "證件與預約", id: "stay", text: "Stay's OTARU 訂房確認（Booking.com）", done: true },
+            { category: "行李與裝備", id: "cooler", text: "行動保冷袋 / 保冷箱（Day 2 余市採購生鮮用）", done: false },
+            { category: "行李與裝備", id: "luggage-kids", text: "確認未加購託運者僅帶 10kg 手提行李", done: false, deadline: "出發前" }
+        ],
+        pending: [
+            { text: "租車：新千歲機場 Budget 取車、異地還車", status: "unbooked", relatedDay: "Day 1", note: "已確認方案，待完成預約手續" },
+            { text: "小樽 Muse 洋食館（Day 3 晚餐）", status: "pending", relatedDay: "Day 3", note: "僅 15 席，建議提前一週預約" },
+            { text: "旺季餐廳 Furanoya 湯咖哩", status: "pending", relatedDay: "Day 4", note: "11:15 前抵達排第一輪；備案：唯我獨尊" },
+            { text: "行李託運加購（爸爸、臭肥、詠淇三人）", status: "done", relatedDay: "出發前", note: "去程 15kg / 回程 25kg" }
+        ],
+        flights: [
+            { date: "8/1", flightNo: "TR892", route: "TPE T1 13:00 → 新千歲 17:55", note: "酷航 B787-8，出關後聯絡 Budget 接駁" },
+            { date: "8/8", flightNo: "待補", route: "新千歲 → TPE", note: "" }
+        ],
+        rentals: [
+            {
+                title: "🚗 Budget 租車",
+                pickup: "8/1 19:00 新千歲機場店（📞 050-1721-8873）",
+                dropoff: "8/5 19:00 すすきの南10条店（📞 011-522-8605）",
+                extra: "Toyota Noah 同級禁菸車・Safety Pack・ETC 車載器",
+                warn: "費用 ¥71,000（現場付款）；還車前須加滿油"
+            }
+        ],
+        stays: [
+            {
+                title: "🏨 Stay's OTARU",
+                period: "8/1 – 8/4（3 晚）",
+                extra: "免費停車位約 22 格・房間附廚房與洗衣機",
+                warn: "入住 15:00–22:00，務必 22:00 前抵達；住宿稅 ¥200/人/晚"
+            }
+        ]
+    },
+    itinerary: [
+        {
+            day: "Day 1 (8/1)", date: "2026-08-01", title: "啟程：新千歲機場 ➔ 自駕挺進小樽",
+            takeaway: "下午抵達新千歲、取車後直衝小樽，晚餐與入住都有時間限制",
+            transport: ["✈️ TR892 13:00→17:55", "🚗 Budget 取車 19:00", "🚙 國道往小樽約 40 分"],
+            alert: "Stay's OTARU 入住死線 22:00",
+            notes: "若取車超過 19:30，果斷放棄壽司店，直接開往小樽改吃便利商店。",
+            items: [
+                { time: "13:00 - 17:55", type: "transport", title: "✈️ TR892 桃園 T1 ➔ 新千歲", summary: "酷航 B787-8，預計 17:55 降落", details: { title: "航班資訊", content: "出關後前往入境大廳聯絡 Budget 租車接駁人員。業者會主動追蹤航班狀態。" } },
+                { time: "19:00 - 19:45", type: "transport", title: "🚗 Budget 租車 取車", summary: "Toyota Noah 同級禁菸車・Safety Pack・ETC", phone: "050-1721-8873", details: { title: "Budget 租車自駕須知", content: "右駕上路提醒：方向燈與雨刷位置相反。<br><br><strong>還車：</strong>8/5 19:00 於 すすきの南10条店 異地還車，費用 ¥71,000，還車前加滿油。" } },
+                { time: "20:25 - 21:15", type: "food", title: "🍣 晚餐：なごやか亭 白石本通店", summary: "迴轉壽司，超時備案：改吃便利商店", phone: "011-861-7575", details: { title: "なごやか亭 白石本通店", content: "北海道三大平價高水準迴轉壽司之一。招牌「溢出來的鮭魚卵壽司」上菜會敲鼓高喊口號。店門口有免費平面停車場。" } },
+                { time: "22:00", type: "stay", title: "🏨 Stay's OTARU 入住", summary: "8/1–8/4 共 3 晚・免費停車 22 格", details: { title: "Stay's OTARU 入住指南", content: "房間附完整廚房（電磁爐、冰箱、微波爐、電鍋）與獨立洗衣乾衣機，是 Day 2 自煮海鮮的神隊友。住宿稅 ¥200/人/晚，退房 10:00 前。" } }
+            ]
+        },
+        {
+            day: "Day 2 (8/2)", date: "2026-08-02", title: "余市威士忌酒廠、堺町通購物 & 天狗山絕景夜景",
+            takeaway: "上午自駕余市採購海鮮，午後回小樽停車改徒步漫遊",
+            transport: ["🚙 自駕約 1h ⇄ 余市", "🚶 午後市區徒步", "🚌 散策巴士上天狗山"],
+            alert: "海鮮回旅館記得放冷凍；天狗山山頂體感低 5°C",
+            notes: "全天自駕前半段前往余市，午後返回小樽後車輛停放於旅館，全數改為徒步與大眾運輸漫遊小樽。",
+            items: [
+                { time: "09:00 - 10:00", type: "transport", title: "🚙 出發前往余市", summary: "沿國道 5 號，車程約 1 小時" },
+                { time: "10:15 - 11:30", type: "sight", title: "🥃 余市威士忌蒸餾所 (Nikka)", summary: "建議停留 1.5 小時", phone: "0135-23-3131", details: { title: "余市威士忌蒸餾所", content: "由威士忌之父竹鶴政孝於 1934 年創立。保留世界罕見的石炭直火蒸餾法與歐風紅磚莊園。限定伴手禮：威士忌巧克力、軟糖。" } },
+                { time: "11:30 - 13:00", type: "food", title: "🍴 午餐：世壹屋 海膽飯", summary: "排隊 >1h 備案：柿崎商店 2F 食堂", phone: "0135-48-5652", details: { title: "世壹屋 海膽飯", content: "招牌「炙燒生海膽蓋飯」表面微火炙燒、內裡生鮮。建議每人只點一份主餐，保留胃部空間。" } },
+                { time: "13:00 - 14:00", type: "activity", title: "🛒 採購：柿崎商店 1F 超市", summary: "採購海鮮回旅館自煮・記得帶保冷袋", phone: "0135-22-3111", details: { title: "柿崎商店", content: "1 樓生鮮超市價格約觀光市場半價。建議採購帝王蟹腳、生食級干貝；結帳後用店內碎冰塞入保冷袋。" } },
+                { time: "14:15 - 15:00", type: "transport", title: "🚙 返回小樽旅館 & 車輛入庫", summary: "海鮮冷凍、車輛停免費停車場，此後徒步" },
+                { time: "15:00 - 17:30", type: "sight", title: "🛍️ 堺町本通商店街", summary: "北菓樓、LeTAO、北一硝子、音樂盒堂", details: { title: "堺町通甜點與工藝漫步", content: "LeTAO 本店招牌雙層乳酪蛋糕，可上三樓圓頂觀景台；北菓樓必買妖精之森年輪蛋糕；北一硝子三號館星空咖啡廳以 167 盞煤油燈照明。" } },
+                { time: "17:30 - 19:30", type: "sight", title: "🌅 天狗山纜車", summary: "交通：散策巴士或計程車至纜車站", details: { title: "天狗山索道", content: "海拔 532 公尺，北海道三大夜景之一。夏日日落約 18:00–18:30，提早登頂可拍 Magic Hour。" } },
+                { time: "19:45 - 20:30", type: "sight", title: "🚶 小樽運河夜景散步", summary: "北運河畔大正復古煤油路燈" },
+                { time: "20:30 - 22:00", type: "food", title: "🍗 晚餐：燒鳥谷 居酒屋", summary: "客滿備案：超市熟食回旅館配海鮮", details: { title: "燒鳥谷 居酒屋", content: "位在小樽運河附近的人氣串燒名店，座位不多。必點烤雞肉串、起司飯糰與烤魷魚。" } }
+            ]
+        },
+        {
+            day: "Day 3 (8/3)", date: "2026-08-03", title: "朝市現煮帝王蟹、小樽近代藝術與歷史街區深度探索",
+            takeaway: "全天徒步小樽市區：早上三角市場帝王蟹，下午堺町二輪掃街",
+            transport: ["🚶 市區徒步為主", "🚕 可搭計程車至三角市場"],
+            alert: "Muse 洋食館僅 15 席，建議提前預約",
+            notes: "今日全天車輛停放於旅館，專注小樽市區深度挖掘。",
+            items: [
+                { time: "07:30 - 08:30", type: "food", title: "🦀 早餐：小樽三角市場 現煮帝王蟹", summary: "從旅館徒步約 15 分鐘至 JR 小樽駅旁", phone: "0134-24-0058", details: { title: "小樽三角市場", content: "創立於 1948 年，小樽市內唯一每天營業的傳統海鮮市場。可現場挑選帝王蟹並代客清蒸或炭烤。" } },
+                { time: "08:30 - 13:00", type: "sight", title: "🏛️ 小樽歷史與藝術散策", summary: "金融資料館、西洋美術館", details: { title: "金融資料館 & 西洋美術館", content: "日本銀行舊小樽支店由辰野金吾設計，可體驗抱起一億日圓紙鈔模型；西洋美術館展示新藝術運動玻璃工藝與巨型彩繪鑲嵌玻璃。" } },
+                { time: "13:00 - 14:15", type: "food", title: "🍴 午餐：Cafe BAAL 鐵板牛排飯", summary: "復古咖啡小館・建議標準份量" },
+                { time: "14:15 - 17:30", type: "sight", title: "🛍️ 堺町通二輪深度掃街", summary: "六月堂、Miffy Cafe、Kamaei Factory Outlet", details: { title: "堺町通精選特色店", content: "六月堂手作抹茶甜點；Miffy Café 小樽限定周邊；Kamaei 創立於 1865 年的魚餅老店，必吃現炸 Pan Roll。" } },
+                { time: "18:00 - 20:00", type: "food", title: "🍴 晚餐：小樽 Muse 洋食館", summary: "紅酒燉漢堡排・僅約 15 席", phone: "0134-32-0539", details: { title: "小樽 Muse 洋食館", content: "隱藏在巷弄的昭和復古洋食小館，招牌紅酒燉漢堡排。強烈建議提前一週預約或 17:50 前到門口排隊。" } }
+            ]
+        }
+    ]
+};
+
+const TYPE_LABEL = {
+    transport: "交通", food: "美食", sight: "景點",
+    stay: "住宿", alert: "提醒", activity: "活動", free: "自由"
+};
+
+let currentMode = "planning";
+let currentDayIndex = 0;
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+}
+
+/* ============================================================
+   Preparation sections
+   ============================================================ */
+function renderChecklist() {
+    const list = DEMO_TRIP.prep.checklist;
+    const root = document.getElementById("checklist-root");
+
+    const categories = [...new Set(list.map(i => i.category))];
+    let html = "";
+    categories.forEach(cat => {
+        html += `<div class="p-check-cat">${esc(cat)}</div>`;
+        list.filter(i => i.category === cat).forEach(item => {
+            html += `
+                <label class="p-check-row${item.done ? " done" : ""}" data-check-id="${esc(item.id)}">
+                    <input type="checkbox" ${item.done ? "checked" : ""}>
+                    <span class="p-check-text">${esc(item.text)}${item.deadline ? `<span class="p-deadline">${esc(item.deadline)}</span>` : ""}</span>
+                </label>`;
+        });
+    });
+    root.innerHTML = html;
+
+    root.querySelectorAll("input[type=checkbox]").forEach(cb => {
+        cb.addEventListener("change", e => {
+            const row = e.target.closest(".p-check-row");
+            const item = list.find(i => i.id === row.dataset.checkId);
+            item.done = e.target.checked;
+            row.classList.toggle("done", item.done);
+            updateCheckProgress();
+        });
+    });
+    updateCheckProgress();
+}
+
+function updateCheckProgress() {
+    const list = DEMO_TRIP.prep.checklist;
+    const done = list.filter(i => i.done).length;
+    document.getElementById("check-count").textContent = `${done}/${list.length}`;
+    document.getElementById("check-progress").style.width = `${(done / list.length) * 100}%`;
+}
+
+function renderPending() {
+    const list = DEMO_TRIP.prep.pending;
+    const statusText = { unbooked: "未預訂", pending: "待確認", done: "已完成" };
+    const root = document.getElementById("pending-root");
+    const openCount = list.filter(i => i.status !== "done").length;
+    document.getElementById("pending-count").textContent = `${openCount} 項待處理`;
+
+    // Sort: unbooked -> pending -> done
+    const order = { unbooked: 0, pending: 1, done: 2 };
+    root.innerHTML = [...list].sort((a, b) => order[a.status] - order[b.status]).map(item => `
+        <div class="p-pending-row">
+            <span class="p-status ${item.status}">${statusText[item.status]}</span>
+            <div class="p-pending-text">
+                <strong>${esc(item.text)}</strong>
+                <small>${esc(item.relatedDay)}${item.note ? " · " + esc(item.note) : ""}</small>
+            </div>
+        </div>`).join("");
+}
+
+function renderLogistics() {
+    const root = document.getElementById("logistics-root");
+    let html = "";
+
+    DEMO_TRIP.prep.flights.forEach(f => {
+        html += `
+            <div class="p-logi-card">
+                <h4>✈️ ${esc(f.flightNo)} <span style="color:var(--text-muted);font-weight:400">${esc(f.date)}</span></h4>
+                <div class="p-kv"><b>${esc(f.route)}</b></div>
+                ${f.note ? `<div class="p-kv">${esc(f.note)}</div>` : ""}
+            </div>`;
+    });
+
+    DEMO_TRIP.prep.rentals.forEach(r => {
+        html += `
+            <div class="p-logi-card">
+                <h4>${esc(r.title)}</h4>
+                <div class="p-kv"><b>取車：</b>${esc(r.pickup)}</div>
+                <div class="p-kv"><b>還車：</b>${esc(r.dropoff)}</div>
+                <div class="p-kv">${esc(r.extra)}</div>
+                <div class="p-warn">⚠️ ${esc(r.warn)}</div>
+            </div>`;
+    });
+
+    DEMO_TRIP.prep.stays.forEach(s => {
+        html += `
+            <div class="p-logi-card">
+                <h4>${esc(s.title)}</h4>
+                <div class="p-kv"><b>${esc(s.period)}</b></div>
+                <div class="p-kv">${esc(s.extra)}</div>
+                <div class="p-warn">⚠️ ${esc(s.warn)}</div>
+            </div>`;
+    });
+
+    root.innerHTML = html;
+}
+
+/* ============================================================
+   Day rendering (shared by both modes)
+   ============================================================ */
+function renderDayCard(day, index, opts = {}) {
+    const itemsHtml = (day.items || []).map(item => {
+        const type = item.type || "activity";
+        const pills = [];
+        if (item.phone) pills.push(`<button class="p-mini-btn" onclick="event.stopPropagation()">📞 ${esc(item.phone)}</button>`);
+        if (item.details) pills.push(`<button class="p-mini-btn" data-details="${index}-${day.items.indexOf(item)}" onclick="event.stopPropagation(); openPModal(${index}, ${day.items.indexOf(item)})">ℹ️ 詳細介紹</button>`);
+
+        return `
+            <div class="p-item" style="--type-color: var(--type-${type})">
+                <div class="p-item-time">${esc(item.time)}</div>
+                <div class="p-item-dot-wrap"><span class="p-item-dot"></span></div>
+                <div class="p-item-content">
+                    <div class="p-item-title">
+                        <span class="p-item-type">${TYPE_LABEL[type] || ""}</span>${esc(item.title)}
+                    </div>
+                    ${item.summary ? `<div class="p-item-summary">${esc(item.summary)}</div>` : ""}
+                    ${pills.length ? `<div class="p-item-actions">${pills.join("")}</div>` : ""}
+                </div>
+            </div>`;
+    }).join("");
+
+    const transportHtml = (day.transport || []).map(t => `<span class="p-pill">${esc(t)}</span>`).join("");
+    const alertHtml = day.alert ? `<span class="p-pill alert">⚠️ ${esc(day.alert)}</span>` : "";
+
+    return `
+        <div class="p-day${opts.open ? " open" : ""}${opts.today ? " today" : ""}" data-day-index="${index}">
+            <div class="p-day-head" data-toggle-day>
+                <span class="p-day-chip">${esc(day.day)}</span>
+                <div class="p-day-main">
+                    <div class="p-day-title">${esc(day.title)}</div>
+                    <div class="p-takeaway">${esc(day.takeaway || "")}</div>
+                    <div class="p-day-meta">${transportHtml}${alertHtml}</div>
+                </div>
+                <span class="p-day-arrow">▼</span>
+            </div>
+            <div class="p-day-body">
+                ${day.notes ? `<div class="p-day-note">${esc(day.notes)}</div>` : ""}
+                <div class="p-timeline">${itemsHtml || '<p style="color:var(--text-muted);font-size:.85rem">今天沒有安排行程。</p>'}</div>
+            </div>
+        </div>`;
+}
+
+function bindDayToggles(container) {
+    container.querySelectorAll("[data-toggle-day]").forEach(head => {
+        head.addEventListener("click", () => {
+            head.parentElement.classList.toggle("open");
+        });
+    });
+}
+
+/* ============================================================
+   Mode: Planning
+   ============================================================ */
+function renderPlanningDays() {
+    const root = document.getElementById("planning-days");
+    root.innerHTML = DEMO_TRIP.itinerary.map((day, i) =>
+        renderDayCard(day, i, { open: i === 0 })
+    ).join("");
+    bindDayToggles(root);
+}
+
+/* ============================================================
+   Mode: On-trip
+   ============================================================ */
+function renderOnTrip() {
+    // Today strip = first day (demo). In production: compute from actual date.
+    const today = DEMO_TRIP.itinerary[currentDayIndex];
+    const strip = document.getElementById("today-strip");
+    strip.innerHTML = `
+        <div class="p-today-banner">📍 今天是 ${esc(today.day)}｜${esc(today.takeaway)}</div>
+        ${today.alert ? `<div class="p-today-banner" style="border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08);color:#fca5a5">⚠️ ${esc(today.alert)}</div>` : ""}
+    `;
+
+    const rail = document.getElementById("day-rail");
+    rail.innerHTML = DEMO_TRIP.itinerary.map((d, i) => {
+        const label = d.day.replace(/\s*\(.*\)\s*$/, "");
+        return `<button class="${i === currentDayIndex ? "active" : ""}" data-rail-day="${i}">${esc(label)}</button>`;
+    }).join("");
+
+    rail.querySelectorAll("[data-rail-day]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            currentDayIndex = Number(btn.dataset.railDay);
+            renderOnTrip();
+        });
+    });
+
+    // Show only the selected day, expanded
+    const root = document.getElementById("ontrip-day");
+    root.innerHTML = renderDayCard(today, currentDayIndex, { open: true, today: true });
+    bindDayToggles(root);
+}
+
+/* ============================================================
+   Mode switching
+   ============================================================ */
+function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll("#mode-switch button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+    document.getElementById("planning-view").classList.toggle("p-hidden", mode !== "planning");
+    document.getElementById("ontrip-view").classList.toggle("p-hidden", mode !== "ontrip");
+    document.getElementById("mode-hint").textContent = mode === "planning"
+        ? "重點：準備進度與每日鳥瞰"
+        : "重點：今天的一句話摘要、交通與告警";
+    if (mode === "ontrip") renderOnTrip();
+}
+
+/* ============================================================
+   Modal
+   ============================================================ */
+function openPModal(dayIndex, itemIndex) {
+    const item = DEMO_TRIP.itinerary[dayIndex].items[itemIndex];
+    if (!item || !item.details) return;
+    document.getElementById("p-modal-title").innerHTML = item.details.title || item.title;
+    document.getElementById("p-modal-text").innerHTML = item.details.content || "";
+    document.getElementById("p-modal").style.display = "flex";
+    document.body.style.overflow = "hidden";
+}
+
+function closePModal() {
+    document.getElementById("p-modal").style.display = "none";
+    document.body.style.overflow = "";
+}
+
+/* ============================================================
+   Init
+   ============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+    renderChecklist();
+    renderPending();
+    renderLogistics();
+    renderPlanningDays();
+
+    document.querySelectorAll("[data-toggle-section]").forEach(head => {
+        head.addEventListener("click", () => head.closest("[data-section]").classList.toggle("open"));
+    });
+
+    document.querySelectorAll("#mode-switch button").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closePModal();
+    });
+});
+</script>
+</body>
+</html>
